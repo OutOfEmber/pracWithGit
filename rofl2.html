@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Evolution of Text</title>
+    <style>
+        body {
+            margin: 0;
+            background: #050508;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            color: #00f2ff;
+            font-family: 'Orbitron', 'Courier New', monospace;
+        }
+
+        #canvas {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        .letter {
+            position: absolute;
+            font-size: 3.5rem;
+            font-weight: 900;
+            transition: all 1.2s cubic-bezier(0.6, -0.2, 0.2, 1.2);
+            text-shadow: 0 0 20px rgba(0, 242, 255, 0.7);
+            transform: translate(-50%, -50%);
+            white-space: nowrap;
+        }
+
+        /* Эффект ходьбы */
+        .walk-cycle {
+            animation: bounce 0.5s infinite alternate ease-in-out,
+                       exit 4s 1s forwards linear;
+        }
+
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-20px); }
+        }
+
+        @keyframes exit {
+            to { left: 150vw; }
+        }
+
+        /* Покачивание конечностей */
+        .swing {
+            animation: limbSwing 0.5s infinite alternate ease-in-out;
+        }
+
+        @keyframes limbSwing {
+            from { transform: translate(-50%, -50%) rotate(-10deg); }
+            to { transform: translate(-50%, -50%) rotate(10deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="canvas"></div>
+
+<script>
+    const phrase = "HELLOWORLD";
+    const canvas = document.getElementById('canvas');
+    const cX = window.innerWidth / 2;
+    const cY = window.innerHeight / 2;
+
+    // Карта тела (15 точек)
+    const bodyMap = [
+        // Голова
+        { x: 0, y: -120, type: 'head' }, { x: 20, y: -100, type: 'head' }, 
+        { x: -20, y: -100, type: 'head' }, { x: 0, y: -80, type: 'head' },
+        // Торс
+        { x: 0, y: -40, type: 'body' }, { x: 0, y: 0, type: 'body' }, { x: 0, y: 40, type: 'body' },
+        // Руки
+        { x: -40, y: -30, type: 'arm-l' }, { x: -80, y: -20, type: 'arm-l' },
+        { x: 40, y: -30, type: 'arm-r' }, { x: 80, y: -20, type: 'arm-r' },
+        // Ноги
+        { x: -25, y: 80, type: 'leg-l' }, { x: -40, y: 130, type: 'leg-l' },
+        { x: 25, y: 80, type: 'leg-r' }, { x: 40, y: 130, type: 'leg-r' }
+    ];
+
+    const letterObjects = [];
+
+    // 1. Создаем буквы и ставим их В ЛИНЕЮ (как слово)
+    bodyMap.forEach((pos, i) => {
+        const char = phrase[i % phrase.length];
+        const span = document.createElement('span');
+        span.innerText = char;
+        span.className = 'letter';
+        
+        // Начальная позиция: ровное слово в центре
+        // Расставляем первые 10 букв, остальные (дубли) прячем за ними
+        const letterSpacing = 50;
+        const initialX = cX + ((i % phrase.length) - (phrase.length / 2)) * letterSpacing;
+        const initialY = cY;
+        
+        span.style.left = initialX + 'px';
+        span.style.top = initialY + 'px';
+        
+        // Если это "лишняя" буква для тела (i > 9), делаем её прозрачной до поры до времени
+        if (i >= phrase.length) {
+            span.style.opacity = "0";
+            span.style.fontSize = "0px";
+        }
+
+        canvas.appendChild(span);
+        letterObjects.push({ el: span, target: pos });
+    });
+
+    // 2. ФАЗА ТРАНСФОРМАЦИИ (через 2 секунды)
+    setTimeout(() => {
+        letterObjects.forEach((obj, i) => {
+            // Показываем скрытые буквы
+            obj.el.style.opacity = "1";
+            obj.el.style.fontSize = "2.5rem";
+            
+            // Двигаем к цели в теле
+            obj.el.style.left = (cX + obj.target.x) + 'px';
+            obj.el.style.top = (cY + obj.target.y) + 'px';
+            
+            // Добавляем анимацию конечностям
+            if (obj.target.type.includes('arm') || obj.target.type.includes('leg')) {
+                obj.el.classList.add('swing');
+                if (obj.target.type.includes('-l')) obj.el.style.animationDelay = "0.25s";
+            }
+        });
+
+        // 3. ФАЗА УХОДА (через 1.5 секунды после сборки)
+        setTimeout(() => {
+            canvas.classList.add('walk-cycle');
+        }, 1500);
+
+    }, 2500);
+</script>
+
+</body>
+</html>
